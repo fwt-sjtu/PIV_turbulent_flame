@@ -15,7 +15,7 @@ class PIVConfig:
     coarse_step: int = 64
     fine_window: int = 64
     fine_step: int = 32
-    predictor_peak_ratio: float = 1.3
+    predictor_peak_ratio: float = 1.1
 
     def __post_init__(self):
         if not 8 <= self.fine_window < self.coarse_window:
