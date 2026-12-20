@@ -61,7 +61,8 @@ def add_validation_options(parser):
 
 def add_summary_options(parser):
     parser.add_argument("--roi", type=int, nargs=4, default=EVALUATION_ROI,
-                        metavar=("X0", "Y0", "X1", "Y1"))
+                        metavar=("X0", "Y0", "X1", "Y1"),
+                        help="按窗口中心选取的半开像素区域，默认 %(default)s")
     parser.add_argument("--no-plots", action="store_true")
 
 

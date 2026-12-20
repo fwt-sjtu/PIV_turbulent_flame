@@ -10,7 +10,7 @@ from PIL import Image
 BOARD = (6, 5)
 SQUARE_MM = 4.0
 PAIR_DT_S = 120e-6
-EVALUATION_ROI = (1800, 1300, 3304, 3900)
+EVALUATION_ROI = (1800, 192, 3304, 3900)
 
 
 def read_gray(path):
