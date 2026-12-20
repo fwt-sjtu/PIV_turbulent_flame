@@ -165,6 +165,14 @@ def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S,
                "成对图像间隔_s": dt_s,
                "峰比门限": float(validated["peak_threshold"]),
                "归一化中值门限": float(validated["median_threshold"])}
+    # 记录实际传入的上下游参数，兼容没有新增字段的旧样例。
+    for key in ("coarse_window", "coarse_step", "fine_window", "fine_step",
+                "predictor_peak_ratio", "temporal_mad_factor", "mad_floor_px",
+                "nmt_offset_px", "smooth_sigma_grid"):
+        if key in validated:
+            summary[key] = np.asarray(validated[key]).item()
+    summary["scale_mm_px"] = float(scale_mm_px)
+    summary["pair_ids"] = np.asarray(validated["pair_ids"]).tolist()
     for key in ("valid_piv", "valid_peak", "valid_nmt", "valid_final"):
         summary[key + "_fraction"] = float(crop(key).mean())
     for key, label in {

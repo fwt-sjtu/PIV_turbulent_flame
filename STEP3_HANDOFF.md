@@ -5,7 +5,7 @@
 ~~~powershell
 python code/check_interfaces.py --output-dir local_artifacts/check
 python code/test_step3.py
-python code/piv_analysis.py validate --raw local_artifacts/piv_raw.npz --output local_artifacts/piv_validated.npz
+python code/piv_analysis.py validate --raw local_artifacts/step2/piv_raw.npz --output local_artifacts/piv_validated.npz
 ~~~
 
 基准沿用峰比 1.3、空间中值阈值 2.0、时间检验 4 倍 MAD（下限 0.5 px）。可用 --mad-factor 调整，最终参数待统一实验基准后确认。

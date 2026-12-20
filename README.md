@@ -4,6 +4,8 @@
 
 本项目面向《测试原理与技术》课程设计，使用棋盘格图像完成相机标定，使用预处理后的双帧火焰实验图像计算二维速度场，并进一步生成速度统计结果。
 
+[集成验收、两组运行命令及步骤二实验矩阵](docs/INTEGRATION.md) · [步骤三交接](STEP3_HANDOFF.md)
+
 ## 项目内容
 
 - 棋盘格角点检测与相机标定
@@ -21,9 +23,13 @@
 │   ├── piv_core.py           # 2D PIV 互相关和位移计算
 │   ├── piv_postprocess.py    # 有效性掩膜和矢量质量检查
 │   ├── piv_results.py        # 标定、评价区域筛选和统计绘图
+│   ├── check_integration.py  # 独立复算运行结果
+│   ├── test_step3.py         # 后处理测试
 │   ├── check_interfaces.py   # 合成交接样例与接口检查
 │   ├── generate_report.py    # 课程设计报告生成脚本
 │   └── requirements.txt      # Python 依赖
+├── docs/                     # 集成验收与历史调试计划
+├── step2/                    # 步骤二验证和参数比较
 ├── .gitignore
 ├── README.md
 └── COLLABORATION.md          # 三人协作分工、接口和约定

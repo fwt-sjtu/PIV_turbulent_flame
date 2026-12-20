@@ -59,7 +59,7 @@
 
 ### 成员 B负责步骤三：`code/piv_postprocess.py`
 
-入口函数为 `validate_vectors(raw, peak_threshold=1.3, median_threshold=2.0)`。
+入口函数为 `validate_vectors(raw, peak_threshold=1.3, median_threshold=2.0, mad_factor=4.0)`。
 
 - 输入是步骤二输出的 `piv_raw.npz`。
 - 输出保留原始位移和峰比，并添加 `valid_peak`、`valid_nmt` 和 `valid_final`。
@@ -68,7 +68,7 @@
 
 ### 成员 C负责步骤一、四、五：`code/piv_results.py`
 
-入口函数包括 `calibrate_camera(calib_dir, output_dir)` 和 `summarize_fields(validated, scale_mm_px, roi, dt_s)`。
+入口函数包括 `calibrate_camera(calib_dir, output_dir)` 和 `summarize_fields(validated, scale_mm_px, roi, dt_s, *, reference_min_samples=2)`。
 
 - 标定模块输出 `calibration.npz`，其中包含 `scale_mm_px`。
 - 统计模块读取 `piv_validated.npz`，按窗口中心选取临时评价区域。
