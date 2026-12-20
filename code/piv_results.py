@@ -6,7 +6,6 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter
 
 BOARD = (6, 5)
 SQUARE_MM = 4.0
@@ -117,18 +116,15 @@ def masked_moments(values, valid, count):
     return mean, np.sqrt(variance)
 
 
-def smooth_measured(field, sigma):
-    # 归一化卷积避免 NaN 扩散，并保留无实测样本处的缺测状态。
-    observed = np.isfinite(field)
-    numerator = gaussian_filter(np.where(observed, field, 0), sigma)
-    denominator = gaussian_filter(observed.astype(float), sigma)
-    return np.divide(numerator, denominator, out=np.full_like(field, np.nan), where=observed)
-
-
-def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S):
-    """按窗口中心选取输出区域，将通过检验的位移换算成速度并统计。"""
+def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S,
+                     *, reference_min_samples=2):
+    """统计 ROI 内的实测速度，参考速度取满足样本数门槛的竖直均值场的空间均值。"""
     if not (np.isfinite(scale_mm_px) and scale_mm_px > 0 and np.isfinite(dt_s) and dt_s > 0):
         raise ValueError("标定尺度和组内时间间隔须为正的有限数")
+    if (isinstance(reference_min_samples, (bool, np.bool_))
+            or not isinstance(reference_min_samples, (int, np.integer))
+            or reference_min_samples < 1):
+        raise ValueError("参考速度的最低有效样本数须为正整数")
     ys, xs = roi_selection(validated["x_px"], validated["y_px"], roi)
     if "image_shape" in validated and np.any(np.asarray(roi)[[3, 2]] > validated["image_shape"]):
         raise ValueError("ROI 超出原图")
@@ -140,12 +136,16 @@ def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S)
     factor = scale_mm_px / (1000 * dt_s)
     u = np.where(valid, crop("dx_px") * factor, np.nan)
     v = np.where(valid, -crop("dy_px") * factor, np.nan)
-    mean_u, rms_u = masked_moments(u, valid, count)
-    mean_v, rms_v = masked_moments(v, valid, count)
-    U, V, Urms, Vrms = (smooth_measured(field, 0.7) for field in (mean_u, mean_v, rms_u, rms_v))
-    speed = np.hypot(U, V)
-    reference = float(np.median(speed[np.isfinite(speed)])) if count.any() else None
-    intensity = np.hypot(Urms, Vrms) / reference if reference else np.full_like(Urms, np.nan)
+    U, Urms = masked_moments(u, valid, count)
+    V, Vrms = masked_moments(v, valid, count)
+    reference_grid = (count >= reference_min_samples) & np.isfinite(V)
+    reference = None
+    intensity = np.full_like(Urms, np.nan)
+    if reference_grid.any():
+        candidate = float(V[reference_grid].mean())
+        if np.isfinite(candidate) and candidate > 0:
+            reference = candidate
+            intensity = Urms / reference
     fields = {"x_px": validated["x_px"][xs], "y_px": validated["y_px"][ys],
               "pair_ids": validated["pair_ids"], "U": U, "V": V, "Urms": Urms, "Vrms": Vrms,
               "k": 0.5 * (Urms ** 2 + Vrms ** 2), "I": intensity,
@@ -159,7 +159,10 @@ def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S)
                "有效矢量平均占比": float(valid.mean()),
                "至少有一个有效样本的网格比例": float((count > 0).mean()),
                "至少有两个有效样本的网格比例": float((count >= 2).mean()),
-               "参考速度_m_s": reference, "成对图像间隔_s": dt_s,
+               "参考速度_m_s": reference,
+               "参考速度最低有效样本数": int(reference_min_samples),
+               "参考速度候选网格点数": int(reference_grid.sum()),
+               "成对图像间隔_s": dt_s,
                "峰比门限": float(validated["peak_threshold"]),
                "归一化中值门限": float(validated["median_threshold"])}
     for key in ("valid_piv", "valid_peak", "valid_nmt", "valid_final"):
@@ -190,6 +193,7 @@ def save_results(fields, summary, output_dir):
 def plot_results(fields, summary, output_dir):
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
+    from matplotlib.patches import Patch
 
     fonts = {font.name for font in font_manager.fontManager.ttflist}
     for candidate in ("Microsoft YaHei", "SimHei", "Noto Sans CJK SC"):
@@ -204,8 +208,14 @@ def plot_results(fields, summary, output_dir):
         gaps = np.diff(centers) / 2
         return np.r_[centers[0] - gaps[0], centers[:-1] + gaps, centers[-1] + gaps[-1]]
 
+    missing_color = "lightgray"
+    cmap = plt.get_cmap("viridis").with_extremes(bad=missing_color)
+
     def plot_field(ax, field):
-        plot = ax.pcolormesh(edges(x), edges(y), field, shading="flat")
+        masked_field = np.ma.masked_invalid(field)
+        plot = ax.pcolormesh(edges(x), edges(y), masked_field, shading="flat", cmap=cmap)
+        if np.ma.getmaskarray(masked_field).any():
+            ax.legend(handles=[Patch(facecolor=missing_color, label="无有效统计值")])
         ax.invert_yaxis()
         ax.set(xlabel="图像 x (px)", ylabel="图像 y (px)")
         return plot
@@ -213,7 +223,7 @@ def plot_results(fields, summary, output_dir):
     for key, title, unit in (
         ("U", "平均水平速度", "m/s"), ("V", "平均竖直速度", "m/s"),
         ("Urms", "水平RMS", "m/s"), ("Vrms", "竖直RMS", "m/s"),
-        ("k", "湍动能", "m²/s²"), ("I", "湍流强度", "1"),
+        ("k", "湍动能", "m²/s²"), ("I", "湍流强度", r"$I_u$（无量纲）"),
         ("valid_fraction", "有效样本比例", "1"),
     ):
         fig, ax = plt.subplots(figsize=(8, 6), layout="constrained")
