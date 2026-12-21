@@ -43,6 +43,7 @@ def main():
     print("external",native.sum(),f["valid"].mean(),f["Vmean"].mean(),f["k"].mean(),f["Iu"].mean(),f["Uref"])
     def sample(key):
         return d[key][:,iy][:,:,ix][:,zone]
+    fft = "D11" if float(d["predictor_peak_ratio"]) == 1.1 else "FFT"
     a = np.stack([sample("dx_px"),sample("dy_px")],axis=-1)
     z = b["raw"][:,zone,:2]
     va,vb = sample("valid_final"),b["valid"][:,zone]
@@ -52,7 +53,7 @@ def main():
     with (out/"common.csv").open("w",newline="") as fp:
         w = csv.writer(fp)
         w.writerow("method samples fraction U V Urms Vrms k I_roi I_center".split())
-        for label,raw,mask in [("D11",a,va),("NCC",z,vb),("D11_common",a,both),
+        for label,raw,mask in [(fft,a,va),("NCC",z,vb),(fft+"_common",a,both),
                                ("NCC_common",z,both),("NCC_filtered_common",b["filtered"][:,zone],both)]:
             v = np.ma.array(raw*[1,-1]*scale/.12,mask=np.repeat(~mask[...,None],2,2))
             umean,vmean = v.mean(0).T
@@ -69,7 +70,7 @@ def main():
     np.savez_compressed(out/"physical.npz", X_mm=xx*scale,Y_mm=yy*scale,
                         I_center=fields["Urms"]/ref,Uref_center=ref,
                         common_xy_px=np.stack(np.meshgrid(x,y),-1)[zone], common_mask=both)
-    print("D11 center",ref,np.nanmean(fields["Urms"])/ref)
+    print(fft, "center",ref,np.nanmean(fields["Urms"])/ref)
     if args.trials:
         with (out/"windows.csv").open("w",newline="") as fp:
             w=csv.writer(fp)

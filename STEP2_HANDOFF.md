@@ -1,5 +1,7 @@
 # 步骤二交接单 · D11
 
+[正式参数、统计与复现](docs/FINAL.md) · 粗测预测和精测筛选均取 1.3。D11 为历史方案，复现时显式指定 --predictor-peak-ratio 1.1。
+
 [新区整合、两套方法对照和复算说明](docs/COMPARISON.md) · 默认使用 PR #6 新区。
 
 解压到独立目录，在含 code 和 step2 的目录打开 PowerShell。组员已有分支时，只需将包内 local_artifacts/step2/piv_raw.npz 放到自己仓库的同名位置，保留各自开发中的代码。原始图像和标定文件由各人本地保管。

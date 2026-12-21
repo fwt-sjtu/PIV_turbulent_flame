@@ -22,7 +22,7 @@ def table(name,rows):
 def prepare():
     raw=read_npz(out/'piv_raw.npz')
     assert np.array_equal(raw['pair_ids'],np.arange(50))
-    assert float(raw['predictor_peak_ratio'])==1.1
+    assert float(raw['predictor_peak_ratio']) in (1.1, 1.3)
     data=validate_vectors(raw,1.3,2.,4.)
     save_npz(out/'piv_validated.npz',data)
     scale=float(read_npz(out/'calibration.npz')['scale_mm_px'])
