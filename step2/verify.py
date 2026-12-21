@@ -1,8 +1,9 @@
-"""核验 D11 文件，输出 ROI 逐级计数和需复核的网格位置。"""
+"""核验 FFT 文件，输出 ROI 逐级计数和需复核的网格位置。"""
 import argparse
 import csv
 from pathlib import Path
 import numpy as np
+from evaluation import ROI
 
 
 def main():
@@ -10,16 +11,17 @@ def main():
     ap.add_argument("raw", type=Path)
     ap.add_argument("--validated", type=Path)
     ap.add_argument("--review", type=Path)
+    ap.add_argument("--predictor-peak-ratio", type=float, default=1.3)
     args = ap.parse_args()
     with np.load(args.raw, allow_pickle=False) as archive:
         d = dict(archive)
     for key, value in dict(pair_ids=np.arange(50), image_shape=[4096, 5120],
                            x_px=np.arange(32, 5120, 32), y_px=np.arange(32, 4096, 32),
                            coarse_window=128, coarse_step=64, fine_window=64,
-                           fine_step=32, predictor_peak_ratio=1.1).items():
+                           fine_step=32, predictor_peak_ratio=args.predictor_peak_ratio).items():
         np.testing.assert_array_equal(d[key], value, err_msg=key)
     x, y = np.meshgrid(d["x_px"], d["y_px"])
-    roi = (x >= 1800) & (x < 3304) & (y >= 1300) & (y < 3900)
+    roi = (x >= ROI[0]) & (x < ROI[2]) & (y >= ROI[1]) & (y < ROI[3])
     v = d["valid_piv"]
     if v.dtype != bool or v.shape != (50, 127, 159):
         raise ValueError("valid_piv")

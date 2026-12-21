@@ -1,8 +1,14 @@
 # 集成版验收与步骤二复现
 
+[正式参数、统计与复现](FINAL.md) · 粗测预测和精测筛选均取 1.3。D11 为历史方案，复现时显式指定 --predictor-peak-ratio 1.1。
+
 从 main 3bfba04 依次合入 #4 fd2e9e9、#2 8b245d0、#3 ed3c4cd，保留原提交。依据指导书第 5、6 节和第 7 节基本任务 1–5、进阶统计计算，做小样本功能验收。报告、全量统计和最终物理解释另行处理。
 
-## 从仓库根目录复核
+## 当前统计默认区域
+
+`run` 和 `summarize` 默认使用 `[1800,3304) × [192,3900)` px，可用 `--roi X0 Y0 X1 Y1` 覆盖。该范围由第 0、10、20、30、40、49 组真实双帧的整图测速验证，按标定尺度约为 18.01 mm × 44.39 mm。选区图和区域、边界对照数据见本地 `local_artifacts/roi_validation_70a7e54/`。
+
+## 从仓库根目录复现两组验收
 
 按本机情况修改两个输入目录。运行前选择新的输出目录。输入为 8-bit 预处理 PNG。组号 0 和 24 对应 000/001 和 048/049。
 
@@ -12,7 +18,7 @@ python step2/test_core.py
 python code/test_step3.py
 python code/check_interfaces.py --output-dir local_artifacts/merged_check
 $d = "local_artifacts/merged_smoke"
-python code/piv_analysis.py run --calib-dir "../../data/8bit标定图" --experiment-dir "../../data/8bit实验图" --pairs 0 24 --output-dir $d
+python code/piv_analysis.py run --calib-dir "../../data/8bit标定图" --experiment-dir "../../data/8bit实验图" --pairs 0 24 --roi 1800 1300 3304 3900 --output-dir $d
 python code/check_integration.py $d
 ```
 

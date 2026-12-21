@@ -2,3 +2,7 @@ __pycache__/
 .venv/
 local_artifacts/
 *.pyc
+/run/
+/rev/
+/smoke2/
+/smoke6/

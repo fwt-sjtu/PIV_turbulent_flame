@@ -2,8 +2,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from evaluation import ROI
 
-ROI = (1800, 1300, 3304, 3900)
+
 
 
 def stats(forward_path, reverse_path):
