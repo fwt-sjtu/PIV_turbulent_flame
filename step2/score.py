@@ -1,12 +1,13 @@
 import csv, sys
 from pathlib import Path
 import numpy as np
+from evaluation import ROI
 
 for path in map(Path, sys.argv[1:]):
     with np.load(path) as z:
         ids = z["pair_ids"]
         x,y = np.meshgrid(z["x_px"], z["y_px"])
-        roi = (x>=1800)&(x<3304)&(y>=1300)&(y<3900)
+        roi = (x>=ROI[0])&(x<ROI[2])&(y>=ROI[1])&(y<ROI[3])
         valid = z["valid_piv"]
         assert roi.any() and valid.dtype == bool and valid.shape == (len(ids), *x.shape)
         for key in ("dx_px","dy_px","peak_ratio"):

@@ -5,12 +5,12 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 from scipy.interpolate import RegularGridInterpolator
 from piv_analysis import read_npz,save_npz
-from piv_results import summarize_fields,save_results,plot_results,roi_selection
+from piv_results import EVALUATION_ROI, summarize_fields,save_results,plot_results,roi_selection
 from piv_postprocess import normalized_median_mask,temporal_mask,fill_frame,validate_vectors
 from check_integration import check
 
 out=Path('run')
-roi=(1800,192,3304,3900)
+roi=EVALUATION_ROI
 old=(1800,1300,3304,3900)
 stages=['valid_piv','valid_peak','valid_nmt','valid_final']
 def table(name,rows):
@@ -74,7 +74,7 @@ def audit():
     table('holdout.csv',[dict(method='linear+nearest' if l else 'nearest',sigma=s,n=len(e),
         rmse_px=np.sqrt(np.mean(np.square(e))),median_px=np.median(e)) for (l,s),e in errors.items()])
 
-def compare():
+def compare(use_reverse=True):
     d=read_npz(out/'piv_validated.npz')
     scale=float(read_npz(out/'calibration.npz')['scale_mm_px'])
     x,y=d['x_px'],d['y_px']
@@ -83,7 +83,7 @@ def compare():
     r=sy[:,None]&sx[None,:]
     dx,dy=d['dx_px'],d['dy_px']
     e=np.full(dx.shape,np.nan)
-    for i in range(50):
+    for i in (range(50) if use_reverse else []):
         b=read_npz(Path('rev')/f'{i}.npz')
         z=np.stack([b['dx_px'],b['dy_px']],axis=-1)
         z[~b['valid_piv']]=np.nan
@@ -92,7 +92,7 @@ def compare():
         e[i]=np.hypot(dx[i]+back[...,0],dy[i]+back[...,1])
     rows=[]
     masks={}
-    for p,t,k in [(1.2,2,4),(1.4,2,4),(1.3,1.5,4),(1.3,2.5,4),(1.3,2,4),(1.3,2,4.5),(1.3,2,5)]:
+    for p,t,k in [(1.2,2,4),(1.4,2,4),(1.5,2,4),(1.3,2,3),(1.3,1.5,4),(1.3,2.5,4),(1.3,2,4),(1.3,2,4.5),(1.3,2,5)]:
         peak=d['valid_piv']&np.isfinite(d['peak_ratio'])&(d['peak_ratio']>=p)
         nmt=np.stack([normalized_median_mask(u,v,m,t) for u,v,m in zip(dx,dy,peak)]) if (p,t)!=(1.3,2) else d['valid_nmt']
         m=temporal_mask(dx,dy,nmt,k)
@@ -103,9 +103,12 @@ def compare():
         rows.append(dict(peak=p,nmt=t,mad=k,peak_count=peak[:,r].sum(),nmt_count=nmt[:,r].sum(),
             final=m[:,r].sum(),fraction=m[:,r].mean(),ref=summary['参考速度_m_s'],
             **{key+'_median':np.nanmedian(f[key]) for key in ('U','V','Urms','Vrms','k','I')},
-            comparable=len(a),back_median=np.median(a),back_p90=np.percentile(a,90),over5=(a>5).sum()))
-    table('sensitivity.csv',rows)
+            mean_k=np.nanmean(f['k']),mean_Urms=np.nanmean(f['Urms']),mean_Vrms=np.nanmean(f['Vrms']),
+            comparable=len(a),back_median=np.median(a) if a.size else None,
+            back_p90=np.percentile(a,90) if a.size else None,over5=(a>5).sum() if a.size else None))
+    table('sensitivity.csv' if use_reverse else 'thresholds.csv',rows)
     np.testing.assert_array_equal(masks[4],d['valid_final'])
+    if not use_reverse: return
     save_npz(out/'mad_review.npz',dict(valid_45=masks[4.5],valid_50=masks[5],reverse_error_px=e,roi_xyxy=roi))
     rows=[]
     for label,m in [('4',masks[4]),('4_to_4.5',masks[4.5]&~masks[4]),('4.5_to_5',masks[5]&~masks[4.5])]:
@@ -118,4 +121,4 @@ def compare():
         for i,j,l in zip(*np.where(d['valid_peak']&r&(e>5)))])
 if __name__=='__main__':
     for job in sys.argv[1:]:
-        {'prepare':prepare,'audit':audit,'compare':compare}[job]()
+        {'prepare':prepare,'audit':audit,'compare':compare,'thresholds':lambda:compare(False)}[job]()

@@ -3,6 +3,7 @@ import argparse
 import csv
 from pathlib import Path
 import numpy as np
+from evaluation import ROI
 
 
 def main():
@@ -19,7 +20,7 @@ def main():
                            fine_step=32, predictor_peak_ratio=1.1).items():
         np.testing.assert_array_equal(d[key], value, err_msg=key)
     x, y = np.meshgrid(d["x_px"], d["y_px"])
-    roi = (x >= 1800) & (x < 3304) & (y >= 1300) & (y < 3900)
+    roi = (x >= ROI[0]) & (x < ROI[2]) & (y >= ROI[1]) & (y < ROI[3])
     v = d["valid_piv"]
     if v.dtype != bool or v.shape != (50, 127, 159):
         raise ValueError("valid_piv")
