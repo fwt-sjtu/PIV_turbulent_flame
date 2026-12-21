@@ -18,9 +18,9 @@
 ### 计算区域和评价区域
 
 - 计算区域使用完整的 5120×4096 图像。这样窗口边界、粗测预测和不同窗口参数可以在同一输入范围内比较。
-- 临时统计评价区域使用半开像素范围 `[1800, 3304) × [1300, 3900)`，写法为 `--roi 1800 1300 3304 3900`。
+- `run` 和 `summarize` 默认使用半开像素范围 `[1800, 3304) × [192, 3900)`，可用 `--roi X0 Y0 X1 Y1` 覆盖。
 - 评价区域按询问窗中心判断是否纳入统计。
-- 计算区域和评价区域暂时保持这一定义。后续若修改 ROI，应在结果中记录新的边界和物理尺寸。
+- 结果摘要记录实际使用的 ROI 边界和物理尺寸。复现历史实验时，显式使用该实验记录的 ROI。
 
 ### 坐标、单位和时间
 
@@ -53,7 +53,7 @@
 - 输入是两张同尺寸的二维 `uint8` 灰度图和 `PIVConfig`。
 - 输出包含 `x_px`、`y_px`、`dx_px`、`dy_px`、`peak_ratio` 和 `valid_piv`。
 - 互相关使用粗测窗口预测精测窗口，位移采用亚像素拟合。
-- 输出整图网格，不在步骤二提前裁剪临时评价区域。
+- 输出整图网格，评价区域在统计阶段选取。
 
 成员 A需要完成算法检查、合成位移验证和窗口、步长、重叠率等参数对比。
 
@@ -71,7 +71,7 @@
 入口函数包括 `calibrate_camera(calib_dir, output_dir)` 和 `summarize_fields(validated, scale_mm_px, roi, dt_s, *, reference_min_samples=2)`。
 
 - 标定模块输出 `calibration.npz`，其中包含 `scale_mm_px`。
-- 统计模块读取 `piv_validated.npz`，按窗口中心选取临时评价区域。
+- 统计模块读取 `piv_validated.npz`，按窗口中心选取评价区域。
 - 统计只使用 `valid_final` 的实测样本，并输出均值、RMS、湍动能、湍流强度和有效样本数。
 - 负责复核尺度、坐标方向、ROI 和最终报告数值。
 
@@ -93,7 +93,7 @@ python code/piv_analysis.py validate `
 python code/piv_analysis.py summarize `
   --validated "D:\本机结果\piv_validated.npz" `
   --calibration "D:\本机结果\calibration.npz" `
-  --roi 1800 1300 3304 3900 `
+  --roi 1800 192 3304 3900 `
   --output-dir "D:\本机结果\summary"
 ```
 

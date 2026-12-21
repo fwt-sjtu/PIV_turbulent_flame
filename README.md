@@ -64,4 +64,4 @@ python code/piv_analysis.py run `
 
 ## 说明
 
-当前代码使用整幅图像完成互相关计算，统计阶段默认按窗口中心选取临时评价区域。最终参数、有效区域和统计结果应在三人协作完成后重新复核。协作接口、掩膜含义和验收方法集中记录在 [COLLABORATION.md](COLLABORATION.md)。
+整幅图像用于互相关计算。统计阶段按窗口中心选取半开像素区域，`run` 和 `summarize` 默认使用 `[1800, 3304) × [192, 3900)`，可用 `--roi X0 Y0 X1 Y1` 覆盖。协作接口、掩膜含义和验收方法见 [COLLABORATION.md](COLLABORATION.md)。
