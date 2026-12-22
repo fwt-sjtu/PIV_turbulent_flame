@@ -1,31 +1,30 @@
-# FFT 正式计算与复核
+# M0 统计与复现
 
-使用 100 张预处理 PNG 按偶数帧到下一帧组成 50 对。整图两级 FFT，粗窗/步长 128/64 px，精窗/步长 64/32 px，预测门限 1.3。按窗口中心取 [1800,3304) × [192,3900)。成员 B 的精测峰比 1.3、NMT 2、时间 MAD 4，显示场线性插值、最近邻回退和 σ=0.8 高斯平滑。统计只用 valid_final 实测值，不改变原网格。以 120 μs 和 0.01197185274 mm/px 换算，V 向上为正。
+本地基线为 GitHub 99c0b8c。此版保留峰比及空间归一化中值检验，不计算时间离群阈值。valid_final 与 valid_nmt 完全相同。请从原始位移重新运行 validate，旧的筛选结果、缓存、摘要与本版文件不可混用。
 
-## 50 组配对结果
+在包根目录执行。run 已包含原始位移和标定参数。以完整包复核时可先运行 check_integration，再按需运行后续命令。重算会更新同名文件，建议保留原包。
 
-|预测门限|计算成功|峰比通过|NMT 后|最终|平均 V|平均 k|平均 Iu|
-|---|---:|---:|---:|---:|---:|---:|---:|
-|1.1|272162|265930|265146|251189|2.34167|0.04872|8.732%|
-|1.3|272198|265923|265139|251201|2.34223|0.04881|8.728%|
-
-统一分母 272600。1.1 使用已复核的全量场。1.3 逐组重算粗测，重新计算第二帧整数窗位置有变化的精测点，其余窗口的输入逐像素相同，复用原始输出。12 组与此前完整重算结果逐项一致。两套配置均用成员 B 的方法独立后处理。1.1 的新区留出组只有 3/6 改善，峰比通过率差值中位数 −0.055 个百分点，按预定规则回退 1.3。12 个点的净差没有证明精度显著提升。
-
-平均 U 为 −0.11564 m/s，水平和竖直 RMS 的空间平均为 0.20447 和 0.19068 m/s。至少两次有效的 5450 个位置取 V 空间平均作参考速度 2.34254 m/s。采用各点总体标准差、k=(Urms²+Vrms²)/2、Iu=Urms/Uref。均值可用一次实测，脉动统计至少两次。低于 25 次的 21 点单列复查，其中 (1824,3872) 零次、(1824,3840) 一次。排除低样本点的 k 为 0.048956。原网格取四种起点隔点抽稀，平均 V 在 2.33893–2.34539 m/s，k 在 0.04836–0.04929 m²/s²。保留 32 px 步长。第 3 组 NMT 后 5246 点，时间检验后 4512 点，未人为删除该组。
-
-用外部 NCC 结果对齐半像素定义后取 1265 个共同中心，56457 个共同有效样本的平均 V 为 FFT 2.36640、NCC 2.36647 m/s。只作交叉检查，不能代替真值。MAD 3/4/5 下平均 k 分别为 0.03944、0.04881、0.05379。正式采用原 4 倍基准，时间筛选有削弱真实脉动的风险。相同五参数标定模型下多尺度检测能找齐 11 张普通图，但在原 8 张上 RMSE 0.7412 px，原方案为 0.7291 px。保留原 8 张及独立外参尺度。未将未核验的旧反向缓存用于正式结果。
-
-## 复现
-
-在仓库根目录执行。输出目录须与历史结果分开。默认 run 直接完整计算所有精测窗，无须历史缓存。报告命令仅生成供进一步编辑的模板稿。
-
-```powershell
+~~~powershell
 python -m pip install -r code/requirements.txt
-$d = "local_artifacts/reproduction"
-python code/piv_analysis.py run --calib-dir "../../data/8bit标定图" --experiment-dir "../../data/8bit实验图" --output-dir $d
-python step2/verify.py "$d/piv_raw.npz" --validated "$d/piv_validated.npz"
-python code/check_integration.py $d
-python code/generate_report.py --template "本机模板.docx" --results $d --output "$d/测试稿.docx"
-```
+python code/test_step3.py
+python code/check_interfaces.py --output-dir local_artifacts/check
+python code/check_integration.py run
+python step2/verify.py run/piv_raw.npz --validated run/piv_validated.npz
+python code/step3_review.py prepare audit compare
+python code/step3_figures.py
+python smoke.py
+~~~
 
-历史 D11 需显式传 --predictor-peak-ratio 1.1，验收也传同一参数。旧区域统计另传 --roi 1800 1300 3304 3900，步骤二评分设置 PIV_ROI=old。原报告和旧区记录不要与正式结果混用。
+只从源码运行时，先准备标定、预处理图片及两向位移。原始 PNG 不包含在包内。reverse.py 按正向 NPZ 记录的参数重新生成全部反向文件，compare 校验组号、参数与坐标。无反向数据时可将 compare 改为 thresholds，仅进行阈值对照。
+
+~~~powershell
+python code/piv_analysis.py calibrate --calib-dir ../data/8bit标定图 --output-dir run
+python code/piv_analysis.py measure --experiment-dir ../data/8bit实验图 --output run/piv_raw.npz
+python reverse.py ../data/8bit实验图
+~~~
+
+两级窗宽／步长 128/64 和 64/32 px，粗预测和精测峰比均为 1.3。空间阈值 2.0，稳定项 0.5 px。按中心取 [1800,3304) × [192,3900)。标定尺度 0.01197185274 mm/px，间隔 120 μs。50 组共 272600 点次，互相关成功 272198，峰比通过 265923，空间通过 265139，实测比例 97.2630%。7461 个填充值仅用于展示。
+
+空间平均 U、V 为 −0.11784、2.34001 m/s。平均水平、竖直 RMS 为 0.24317 和 0.21004 m/s。面内平均 k 为 0.06193 m²/s²。参考速度为 5450 个至少两次实测点的平均 V，取 2.34031 m/s。平均 Iu 为 10.39%。各位置按总体标准差计算，缺测不补零。一处零样本、一处单样本不计算波动统计。
+
+敏感性表只改变峰比或空间门限。反向往返误差和低样本数仅供诊断，不作为删点依据。所有 run、rev、smoke2、smoke6 数据均只在组内交接。
