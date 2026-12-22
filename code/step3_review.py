@@ -1,11 +1,11 @@
-"""Run from package root with PR #6 code. Keep whole-image masks for C."""
+"""Run from package root with M0 results. Keep whole-image masks for C."""
 from pathlib import Path
 import csv,sys
 import numpy as np
 from scipy.ndimage import gaussian_filter
 from scipy.interpolate import RegularGridInterpolator
 from piv_analysis import read_npz,save_npz
-from piv_results import EVALUATION_ROI, summarize_fields,save_results,plot_results,roi_selection
+from piv_results import require_m0, EVALUATION_ROI, summarize_fields,save_results,plot_results,roi_selection
 from piv_postprocess import normalized_median_mask,fill_frame,validate_vectors
 from check_integration import check
 
@@ -31,8 +31,19 @@ def prepare():
     check(out)
     plot_results(fields,summary,out)
 
+def mad_diagnostic():
+    from piv_postprocess import temporal_mask
+    d=read_npz(out/'piv_validated.npz')
+    require_m0(d)
+    n=d['valid_nmt']
+    flags=n & ~temporal_mask(d['dx_px'],d['dy_px'],n)
+    save_npz(out/'mad_diagnostic.npz',dict(mad4_flag=flags,pair_ids=d['pair_ids'],
+             x_px=d['x_px'],y_px=d['y_px']))
+
+
 def audit():
     d=read_npz(out/'piv_validated.npz')
+    require_m0(d)
     scale=float(read_npz(out/'calibration.npz')['scale_mm_px'])
     x,y=d['x_px'],d['y_px']
     X,Y=np.meshgrid(x,y)
@@ -76,6 +87,7 @@ def audit():
 
 def compare(use_reverse=True):
     d=read_npz(out/'piv_validated.npz')
+    require_m0(d)
     scale=float(read_npz(out/'calibration.npz')['scale_mm_px'])
     x,y=d['x_px'],d['y_px']
     X,Y=np.meshgrid(x,y)
@@ -128,4 +140,4 @@ def compare(use_reverse=True):
         over5=(good[i]&r&(e[i]>5)).sum()) for i in range(50)])
 if __name__=='__main__':
     for job in sys.argv[1:]:
-        {'prepare':prepare,'audit':audit,'compare':compare,'thresholds':lambda:compare(False)}[job]()
+        {'prepare':prepare,'mad':mad_diagnostic,'audit':audit,'compare':compare,'thresholds':lambda:compare(False)}[job]()

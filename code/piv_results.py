@@ -116,6 +116,12 @@ def masked_moments(values, valid, count):
     return mean, np.sqrt(variance)
 
 
+def require_m0(data):
+    if (data.get("filter_policy") != "peak_nmt" or
+            not np.array_equal(data["valid_final"], data["valid_nmt"])):
+        raise ValueError("M0 requires peak_nmt and valid_final == valid_nmt. Revalidate the raw file.")
+
+
 def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S,
                      *, reference_min_samples=2):
     """统计 ROI 内的实测速度，参考速度取满足样本数门槛的竖直均值场的空间均值。"""
@@ -131,8 +137,7 @@ def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S,
     def crop(field):
         return validated[field][:, ys, :][:, :, xs]
 
-    if not np.array_equal(validated["valid_final"], validated["valid_nmt"]):
-        raise ValueError("M0 requires valid_final == valid_nmt. Revalidate the raw file.")
+    require_m0(validated)
     valid = crop("valid_final")
     count = valid.sum(axis=0)
     factor = scale_mm_px / (1000 * dt_s)

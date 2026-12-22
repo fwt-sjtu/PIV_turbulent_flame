@@ -30,6 +30,20 @@ def normalized_median_mask(dx, dy, valid, threshold):
     return valid & ((np.isfinite(nx).sum(axis=-1) < 3) | (normalized <= threshold))
 
 
+def temporal_mask(dx, dy, valid, factor=4.0):
+    """仅供历史 MAD 对照，返回通过掩膜，不参与 M0 判定。"""
+    if not np.isfinite(factor) or factor <= 0:
+        raise ValueError("MAD factor must be positive and finite")
+    accepted = valid.copy()
+    for component in (dx, dy):
+        measured = np.where(valid, component, np.nan)
+        median = nanmedian(measured, axis=0)
+        deviation = np.abs(measured - median)
+        mad = nanmedian(deviation, axis=0)
+        accepted &= deviation <= factor * np.maximum(mad, 0.5)
+    return accepted
+
+
 def validate_vectors(raw, peak_threshold=1.3, median_threshold=2.0):
     """返回原始场和逐级收紧的掩膜。数组轴顺序为双帧组、y、x。"""
     if not (np.isfinite(peak_threshold) and peak_threshold >= 1):

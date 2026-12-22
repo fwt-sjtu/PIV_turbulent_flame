@@ -1,4 +1,5 @@
 from pathlib import Path
+from piv_results import require_m0
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -6,6 +7,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 p=Path('run')
 d=dict(np.load(p/'piv_validated.npz'))
+require_m0(d)
 s=dict(np.load(p/'PIV统计结果.npz'))
 plt.rcParams.update({'font.sans-serif':['Microsoft YaHei'],'axes.unicode_minus':False,'font.size':11})
 x,y=d['x_px'],d['y_px']
@@ -13,6 +15,7 @@ a,b=np.isin(x,s['x_px']),np.isin(y,s['y_px'])
 def crop(k):
     return d[k][:,b][:,:,a]
 m=crop('valid_final')
+np.testing.assert_array_equal(m.sum(0),s['valid_count'])
 q=m.mean((1,2))
 i=int(q.argmin())
 scale=float(np.load(p/'calibration.npz')['scale_mm_px'])/.12
