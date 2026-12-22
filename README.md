@@ -32,14 +32,15 @@
 │   ├── check_interfaces.py   # 合成交接样例与接口检查
 │   ├── generate_report.py    # 课程设计报告生成脚本
 │   └── requirements.txt      # Python 依赖
-├── docs/                     # 集成验收与历史调试计划
+├── result/                   # M0 标定、全量位移、统计数据与结果图
+├── docs/                     # 集成验收与方法说明
 ├── step2/                    # 步骤二验证和参数比较
 ├── .gitignore
 ├── README.md
 └── COLLABORATION.md          # 三人协作分工、接口和约定
 ```
 
-实验图像和运行结果未放入 GitHub 仓库。三人使用各自电脑上的本地数据路径，具体约定见 [COLLABORATION.md](COLLABORATION.md)。
+50 组实验图像不放入 GitHub。仓库 `result/` 提供本次 M0 正式运行结果与复核数据，`code/` 提供源码。课程报告、压缩提交包和组内讨论材料放在本地 `local_submission/`，并由 `.gitignore` 排除。三人使用各自电脑上的本地数据路径，具体约定见 [COLLABORATION.md](COLLABORATION.md)。
 
 ## 环境安装
 
@@ -69,3 +70,15 @@ python code/piv_analysis.py run `
 ## 说明
 
 整幅图像用于互相关计算。统计阶段按窗口中心选取半开像素区域，`run` 和 `summarize` 默认使用 `[1800, 3304) × [192, 3900)`，可用 `--roi X0 Y0 X1 Y1` 覆盖。协作接口、掩膜含义和验收方法见 [COLLABORATION.md](COLLABORATION.md)。
+
+## 复核已提交的正式结果
+
+环境安装后，可验证结果文件中的统计量与有效性掩膜。
+
+```powershell
+python -m pip install -r code/requirements.txt
+python code/test_step3.py
+python code/check_integration.py result
+```
+
+正式统计采用峰比检验与 NMT 空间检验。`result/mad_diagnostic.npz` 仅记录可选时间离群标记，不参与正式掩膜。完整从预处理图像重算的命令见运行说明和 [docs/FINAL.md](docs/FINAL.md)。

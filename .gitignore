@@ -6,3 +6,6 @@ local_artifacts/
 /rev/
 /smoke2/
 /smoke6/
+
+# Local report, submission archive, and discussion notes
+/local_submission/
