@@ -55,7 +55,6 @@ def add_measure_options(parser):
 
 def add_validation_options(parser):
     parser.add_argument("--peak-threshold", type=float, default=1.3)
-    parser.add_argument("--mad-factor", type=float, default=4.0)
     parser.add_argument("--median-threshold", type=float, default=2.0)
 
 
@@ -108,7 +107,7 @@ def main(argv=None):
     if args.stage in ("run", "validate"):
         if args.stage == "validate":
             raw = read_npz(args.raw)
-        validated = validate_vectors(raw, args.peak_threshold, args.median_threshold, args.mad_factor)
+        validated = validate_vectors(raw, args.peak_threshold, args.median_threshold)
         path = args.output if args.stage == "validate" else args.output_dir / "piv_validated.npz"
         save_npz(path, validated)
     if args.stage in ("run", "summarize"):

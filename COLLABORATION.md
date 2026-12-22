@@ -39,7 +39,7 @@
 - `valid_piv_fraction` 是步骤二成功完成相关计算的比例。
 - `valid_peak_fraction` 是通过峰比门限后的比例。
 - `valid_nmt_fraction` 是通过归一化中值检查后的比例。
-- `valid_final_fraction` 是通过时间一致性检查后的比例。
+- `valid_final_fraction` 是通过峰比和空间 NMT 检查的实测比例，等于 valid_nmt_fraction。
 - 共同分母是“图像对数 × 评价区域内窗口中心数”。
 - 空间覆盖率以评价区域内网格点数为分母，另行报告至少有一个和至少有两个有效样本的网格比例。
 - 合成图像报告位移 RMSE、x/y 偏差和错误匹配率。
@@ -65,7 +65,7 @@
 
 - 输入是步骤二输出的 `piv_raw.npz`。
 - 输出保留原始位移和峰比，并添加 `valid_peak`、`valid_nmt` 和 `valid_final`。
-- 掩膜只能逐级收紧，必须满足 `valid_final ⊆ valid_nmt ⊆ valid_peak ⊆ valid_piv`。
+- 掩膜只能逐级收紧，必须满足 `valid_final = valid_nmt ⊆ valid_peak ⊆ valid_piv`。
 - 需要比较峰比阈值、归一化中值阈值、插值和平滑方案。
 
 ### 成员 C负责步骤一、四、五：`code/piv_results.py`

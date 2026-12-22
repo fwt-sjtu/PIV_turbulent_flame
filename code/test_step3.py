@@ -5,6 +5,22 @@ from piv_results import summarize_fields
 
 
 class TestPostprocess(unittest.TestCase):
+    def test_intermittent_motion(self):
+        # Five whole-field bursts in 50 pairs must survive and contribute to RMS.
+        x = np.zeros((50, 5, 5))
+        x[::10] = 10
+        d = validate_vectors(dict(dx_px=x, dy_px=-x, valid_piv=np.ones_like(x, bool),
+            peak_ratio=np.full_like(x, 2.), x_px=np.arange(5), y_px=np.arange(5),
+            pair_ids=np.arange(50)))
+        np.testing.assert_array_equal(d["valid_final"], d["valid_nmt"])
+        self.assertTrue(d["valid_final"].all())
+        fields, _ = summarize_fields(d, .012, (0, 0, 5, 5))
+        np.testing.assert_allclose(fields["Urms"], .3)
+        np.testing.assert_allclose(fields["k"], .09)
+        d["valid_final"][0,0,0] = False
+        with self.assertRaises(ValueError):
+            summarize_fields(d, .012, (0, 0, 5, 5))
+
     def test_missing_and_collinear(self):
         a = np.zeros((3, 5, 5))
         valid = a.astype(bool)

@@ -24,8 +24,10 @@ def check(folder):
     roi = (x >= x0) & (x < x1) & (y >= y0) & (y < y1)
     eq(np.unique(x[roi]), fields["x_px"])
     eq(np.unique(y[roi]), fields["y_px"])
+    eq(data["valid_final"], data["valid_nmt"])
+    eq(summary["filter_policy"], "peak_nmt")
     prev = raw["valid_piv"]
-    eq(data["valid_peak"], prev & (raw["peak_ratio"] >= data["peak_threshold"]))
+    eq(data["valid_peak"], prev & np.isfinite(raw["dx_px"]) & np.isfinite(raw["dy_px"]) & np.isfinite(raw["peak_ratio"]) & (raw["peak_ratio"] >= data["peak_threshold"]))
     for key in ("valid_piv", "valid_peak", "valid_nmt", "valid_final"):
         mask = data[key]
         eq((mask & ~prev).any(), False)
