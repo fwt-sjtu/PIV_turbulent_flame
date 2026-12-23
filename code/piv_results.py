@@ -116,6 +116,12 @@ def masked_moments(values, valid, count):
     return mean, np.sqrt(variance)
 
 
+def require_m0(data):
+    if (data.get("filter_policy") != "peak_nmt" or
+            not np.array_equal(data["valid_final"], data["valid_nmt"])):
+        raise ValueError("M0 requires peak_nmt and valid_final == valid_nmt. Revalidate the raw file.")
+
+
 def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S,
                      *, reference_min_samples=2):
     """统计 ROI 内的实测速度，参考速度取满足样本数门槛的竖直均值场的空间均值。"""
@@ -131,6 +137,7 @@ def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S,
     def crop(field):
         return validated[field][:, ys, :][:, :, xs]
 
+    require_m0(validated)
     valid = crop("valid_final")
     count = valid.sum(axis=0)
     factor = scale_mm_px / (1000 * dt_s)
@@ -152,7 +159,7 @@ def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S,
               "valid_count": count, "valid_fraction": valid.mean(axis=0),
               "instant_u": u, "instant_v": v, "ratios": crop("peak_ratio")}
     x0, y0, x1, y1 = roi
-    summary = {"双帧组数": valid.shape[0], "有效区域_px_xyxy": list(roi),
+    summary = {"filter_policy": "peak_nmt", "双帧组数": valid.shape[0], "有效区域_px_xyxy": list(roi),
                "有效区域宽度_mm": (x1 - x0) * scale_mm_px,
                "有效区域高度_mm": (y1 - y0) * scale_mm_px,
                "每阶段共同分母_图像对乘网格点": valid.size,
@@ -167,7 +174,7 @@ def summarize_fields(validated, scale_mm_px, roi=EVALUATION_ROI, dt_s=PAIR_DT_S,
                "归一化中值门限": float(validated["median_threshold"])}
     # 记录实际传入的上下游参数，兼容没有新增字段的旧样例。
     for key in ("coarse_window", "coarse_step", "fine_window", "fine_step",
-                "predictor_peak_ratio", "temporal_mad_factor", "mad_floor_px",
+                "predictor_peak_ratio",
                 "nmt_offset_px", "smooth_sigma_grid"):
         if key in validated:
             summary[key] = np.asarray(validated[key]).item()

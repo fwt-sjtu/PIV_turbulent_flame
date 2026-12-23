@@ -31,7 +31,7 @@ def normalized_median_mask(dx, dy, valid, threshold):
 
 
 def temporal_mask(dx, dy, valid, factor=4.0):
-    """沿双帧组轴应用现有的 可调倍数 MAD 时间筛选。"""
+    """仅供历史 MAD 对照，返回通过掩膜，不参与 M0 判定。"""
     if not np.isfinite(factor) or factor <= 0:
         raise ValueError("MAD factor must be positive and finite")
     accepted = valid.copy()
@@ -44,7 +44,7 @@ def temporal_mask(dx, dy, valid, factor=4.0):
     return accepted
 
 
-def validate_vectors(raw, peak_threshold=1.3, median_threshold=2.0, mad_factor=4.0):
+def validate_vectors(raw, peak_threshold=1.3, median_threshold=2.0):
     """返回原始场和逐级收紧的掩膜。数组轴顺序为双帧组、y、x。"""
     if not (np.isfinite(peak_threshold) and peak_threshold >= 1):
         raise ValueError("峰比阈值须为不小于 1 的有限数")
@@ -62,10 +62,9 @@ def validate_vectors(raw, peak_threshold=1.3, median_threshold=2.0, mad_factor=4
         normalized_median_mask(u, v, mask, median_threshold)
         for u, v, mask in zip(dx, dy, valid_peak)
     ])
-    final = temporal_mask(dx, dy, valid_nmt, mad_factor)
+    final = valid_nmt.copy()
     display = build_display(dx, dy, final)
-    return {**raw, **display, "temporal_mad_factor": np.asarray(mad_factor),
-            "mad_floor_px": np.asarray(0.5), "nmt_offset_px": np.asarray(0.5), "peak_threshold": np.asarray(peak_threshold),
+    return {**raw, **display, "filter_policy": np.asarray("peak_nmt"), "nmt_offset_px": np.asarray(0.5), "peak_threshold": np.asarray(peak_threshold),
             "median_threshold": np.asarray(median_threshold), "valid_peak": valid_peak,
             "valid_nmt": valid_nmt, "valid_final": final}
 

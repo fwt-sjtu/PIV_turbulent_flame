@@ -43,16 +43,17 @@ def main():
     expected = raw["valid_piv"].copy()
     expected[0, 1, 1] = False
     expected[0, 2, 2] = False
-    expected[1] = False
+    # A coherent large displacement is a measured fluctuation.
     np.testing.assert_array_equal(validated["valid_final"], expected)
     np.testing.assert_(not validated["valid_peak"][0, 1, 1])
     np.testing.assert_(not validated["valid_nmt"][0, 2, 2])
     np.testing.assert_(validated["valid_nmt"][1].all())
     fields, summary = summarize_fields(validated, 0.012, (16, 16, 96, 96))
     np.testing.assert_array_equal(fields["valid_count"], expected.sum(axis=0))
-    np.testing.assert_allclose(fields["U"], 0.4)
+    measured = np.where(expected, raw["dx_px"] * 0.1, np.nan)
+    np.testing.assert_allclose(fields["U"], np.nanmean(measured, axis=0))
     np.testing.assert_allclose(fields["V"], 0.6)
-    np.testing.assert_allclose(fields["Urms"], 0, atol=1e-12)
+    np.testing.assert_allclose(fields["Urms"], np.nanstd(measured, axis=0), atol=1e-12)
     np.testing.assert_allclose(summary["有效矢量平均占比"], expected.mean())
 
     save_npz(args.output_dir / "piv_raw.npz", raw)
